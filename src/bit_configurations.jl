@@ -324,6 +324,14 @@ function orbital_overlap_matrix(sd::BitConfigurations, i, j)
     sd.orbitals.overlaps[orbital_numbers(a), orbital_numbers(b)]
 end
 
+num_excitations(sd::BitConfigurations, i, j) = num_excitations(sd[i], sd[j])
+holes_mask(sd::BitConfigurations, i, j) = holes_mask(sd[i], sd[j])
+holes(sd::BitConfigurations, i, j) = holes(sd[i], sd[j])
+particles_mask(sd::BitConfigurations, i, j) = particles_mask(sd[i], sd[j])
+particles(sd::BitConfigurations, i, j) = particles(sd[i], sd[j])
+holes_particles_mask(sd::BitConfigurations, i, j) = holes_particles_mask(sd[i], sd[j])
+holes_particles(sd::BitConfigurations, i, j) = holes_particles(sd[i], sd[j])
+
 """
     non_zero_cofactors(sd, N, i, j)
 
