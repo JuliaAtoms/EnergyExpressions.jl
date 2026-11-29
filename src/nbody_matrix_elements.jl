@@ -801,11 +801,13 @@ function Base.Matrix(as::CFGs, op::QuantumOperator, bs::CFGs,
                      verbosity=0) where {CFGs<:AbstractVector}
     m,n = length(as),length(bs)
 
-    # https://discourse.julialang.org/t/threading-race-condition-when-pushing-to-arrays/99567/3
-    # Allocate channels for m rows.
-    Is = Channel{Vector{Int}}(m)
-    Js = Channel{Vector{Int}}(m)
-    Vs = Channel{Vector{NBodyMatrixElement}}(m)
+    # Each row i is handled by exactly one iteration, which stores its
+    # (I,J,V) triplet in slot i; this way no synchronization is needed
+    # between the threads, and the triplets are guaranteed to stay
+    # together.
+    Is = Vector{Vector{Int}}(undef, m)
+    Js = Vector{Vector{Int}}(undef, m)
+    Vs = Vector{Vector{NBodyMatrixElement}}(undef, m)
 
     p = if verbosity > 0
         @info "Generating energy expression"
@@ -833,15 +835,14 @@ function Base.Matrix(as::CFGs, op::QuantumOperator, bs::CFGs,
             push!(J, j)
             push!(V, me)
         end
-        put!(Is, I)
-        put!(Js, J)
-        put!(Vs, V)
+        Is[i] = I
+        Js[i] = J
+        Vs[i] = V
     end
-    close(Is); close(Js); close(Vs)
 
-    sparse(reduce(vcat, Is),
-           reduce(vcat, Js),
-           reduce(vcat, Vs), m, n)
+    sparse(reduce(vcat, Is, init=Int[]),
+           reduce(vcat, Js, init=Int[]),
+           reduce(vcat, Vs, init=NBodyMatrixElement[]), m, n)
 end
 
 """

@@ -142,6 +142,26 @@ function orbital_equation(E::EM, orbital::O, integrals::KeyTracker) where {EM<:E
 end
 
 """
+    renumber_integrals(eq::OrbitalEquation, mapping)
+
+Return a copy of the orbital equation `eq`, where all references to
+common integrals have been renumbered according to `mapping`, i.e. the
+integral with index `i` now has index `mapping[i]`. The index `0`,
+which signifies that no integral is associated with a term, is left
+untouched.
+"""
+function renumber_integrals(eq::OrbitalEquation, mapping::AbstractVector{Int})
+    remap(i) = iszero(i) ? 0 : mapping[i]
+    terms = Dict{Int,Vector{MCTerm}}()
+    for (integral, mcterms) in eq.terms
+        terms[remap(integral)] = MCTerm[MCTerm(t.i, t.j, t.coeff, t.operator, t.source_orbital,
+                                               Int[remap(k) for k in t.integrals])
+                                        for t in mcterms]
+    end
+    OrbitalEquation(eq.orbital, eq.equation, collect(pairs(terms)))
+end
+
+"""
     diff(energy_expression, orbitals)
 
 Derive the integro-differential equations for all `orbitals`, from
@@ -150,22 +170,31 @@ gathers information on which integrals are common to all equations,
 for efficient equation solving.
 """
 function Base.diff(E::EM, orbitals::VO; verbosity=0) where {EM<:EnergyExpression, O,VO<:AbstractVector{O}}
-    # Vector of common integrals; LockedDict makes it thread-safe.
-    integrals = KeyTracker(LockedDict{Any,Int}())
-
     norb = length(orbitals)
     p = if verbosity > 0
         @info "Deriving equations for $(norb) orbitals"
         Progress(norb)
     end
 
-    equations = tmapreduce(vcat, orbitals) do orbital
-        eq = orbital_equation(E, orbital, integrals)
+    # The orbital equations are derived in parallel, each one with its
+    # own local tracker of common integrals; this way, no
+    # synchronization between the threads is necessary.
+    local_equations = tmapreduce(vcat, orbitals) do orbital
+        local_integrals = KeyTracker{Any}()
+        eq = orbital_equation(E, orbital, local_integrals)
         isnothing(p) || ProgressMeter.next!(p)
-        eq
+        [(eq, keys(local_integrals))]
     end
-    if !(equations isa AbstractVector)
-        equations = [equations]
+
+    # The local integrals are then merged, in order of the orbitals,
+    # into the vector of common integrals, and the equations are
+    # updated accordingly. This yields the same numbering of the
+    # common integrals as if the equations had been derived serially,
+    # independent of the number of threads and of the scheduling.
+    integrals = KeyTracker{Any}()
+    equations = map(local_equations) do (eq, local_integrals)
+        mapping = [get!(integrals, integral) for integral in local_integrals]
+        renumber_integrals(eq, mapping)
     end
 
     vd = collect(values(integrals.data))

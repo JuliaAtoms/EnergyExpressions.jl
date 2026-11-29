@@ -8,6 +8,18 @@ function tmapreduce(f, op, itr; tasks_per_thread::Int = 2, kwargs...)
     mapreduce(fetch, op, tasks; kwargs...)
 end
 
+# Each task collects the row indices, column indices, and values of
+# the non-zero elements of its chunk, and returns them as a tuple. By
+# fetching these tuples (instead of e.g. pushing them to three separate
+# Channels, whose `put!`s from different tasks may interleave), we are
+# guaranteed that the (I,J,V) triplets stay together.
+function _assemble_sparse(tasks, ::Type{T}, M, N) where T
+    IJVs = fetch.(tasks)
+    sparse(reduce(vcat, (IJV[1] for IJV in IJVs), init=Int[]),
+           reduce(vcat, (IJV[2] for IJV in IJVs), init=Int[]),
+           reduce(vcat, (IJV[3] for IJV in IJVs), init=T[]), M, N)
+end
+
 function threaded_sparse_builder(fun::Function, ::Type{T}, M, N;
                                  tasks_per_thread::Int = 2,
                                  task_local::Function=()->(),
@@ -19,12 +31,6 @@ function threaded_sparse_builder(fun::Function, ::Type{T}, M, N;
     nc = length(chunks)
 
     verbosity > 1 && @info "Threaded $(M)×$(N) SparseMatrixCSC{$T} builder; $(nt) threads, $(tasks_per_thread) tasks/thread ⟹ $(nc) chunks of size $(chunk_size)"
-
-    # https://discourse.julialang.org/t/threading-race-condition-when-pushing-to-arrays/99567/3
-    # Allocate channels for nc chunks
-    Is = Channel{Vector{Int}}(nc)
-    Js = Channel{Vector{Int}}(nc)
-    Vs = Channel{Vector{T}}(nc)
 
     p = verbosity > 0 ? Progress(M*N) : nothing
 
@@ -46,21 +52,13 @@ function threaded_sparse_builder(fun::Function, ::Type{T}, M, N;
                 push!(J, j)
                 push!(V, v)
             end
-            put!(Is, I)
-            put!(Js, J)
-            put!(Vs, V)
+            (I, J, V)
         end
     end
-    wait.(tasks)
+    A = _assemble_sparse(tasks, T, M, N)
     isnothing(p) || ProgressMeter.finish!(p)
-    close(Is); close(Js); close(Vs)
-
-    sparse(reduce(vcat, Is),
-           reduce(vcat, Js),
-           reduce(vcat, Vs), M, N)
+    A
 end
-
-
 
 function threaded_sparse_map(fun::Function, ::Type{T}, A::SparseMatrixCSC;
                              tasks_per_thread::Int = 2,
@@ -77,12 +75,6 @@ function threaded_sparse_map(fun::Function, ::Type{T}, A::SparseMatrixCSC;
     nc = length(chunks)
 
     verbosity > 1 && @info "Threaded $(M)×$(N) SparseMatrixCSC{$T} builder, max $(_nnz) structural non-zeros; $(nt) threads, $(tasks_per_thread) tasks/thread ⟹ $(nc) chunks of size $(chunk_size)"
-
-    # https://discourse.julialang.org/t/threading-race-condition-when-pushing-to-arrays/99567/3
-    # Allocate channels for nc chunks
-    Is = Channel{Vector{Int}}(nc)
-    Js = Channel{Vector{Int}}(nc)
-    Vs = Channel{Vector{T}}(nc)
 
     p = verbosity > 0 ? Progress(_nnz) : nothing
 
@@ -109,16 +101,10 @@ function threaded_sparse_map(fun::Function, ::Type{T}, A::SparseMatrixCSC;
                     push!(V, v)
                 end
             end
-            put!(Is, I)
-            put!(Js, J)
-            put!(Vs, V)
+            (I, J, V)
         end
     end
-    wait.(tasks)
+    B = _assemble_sparse(tasks, T, M, N)
     isnothing(p) || ProgressMeter.finish!(p)
-    close(Is); close(Js); close(Vs)
-
-    sparse(reduce(vcat, Is),
-           reduce(vcat, Js),
-           reduce(vcat, Vs), M, N)
+    B
 end

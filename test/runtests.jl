@@ -78,6 +78,7 @@ end
     include("nbody_matrix_elements.jl")
     include("bit_configurations.jl")
     include("loop_macros.jl")
+    include("threading.jl")
     include("minors.jl")
     include("slater_determinants.jl")
 
