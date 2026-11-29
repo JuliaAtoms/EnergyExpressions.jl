@@ -73,6 +73,24 @@
         @test z == zero(o)
         @test iszero(z)
 
+        @testset "Comparison with numbers" begin
+            @test o == 1 && 1 == o
+            @test o == true && true == o
+            @test o == 1.0 && 1.0 == o
+            @test o != 2 && 2 != o
+            @test z == 0 && 0 == z
+            @test z == false
+            @test z != 1
+            @test 3o == 3 && 3 == 3o
+            @test nbt(ov(1,2)) != 1
+            @test nbt(ov(1,2)) != 0
+            @test nbt(ov(1,2); f=0) == 0
+            # Comparing sparse matrices with UniformScaling relies on this
+            S = sparse(1:3, 1:3, fill(o, 3))
+            @test S == I
+            @test spzeros(NBodyTerm, 3, 3) == 0I
+        end
+
         h = FieldFreeOneBodyHamiltonian()
         s = ov(1,2)
 
@@ -124,7 +142,8 @@
 
         @test string(zero(NBodyMatrixElement)) == "0"
         @test string(0*(m+s)) == "0"
-        @test string(2*(m+s)) == "2.0(3|4) + 2.0⟨1|2⟩"
+        @test string(2*(m+s)) == "2(3|4) + 2⟨1|2⟩"
+        @test string(2.0*(m+s)) == "2.0(3|4) + 2.0⟨1|2⟩"
 
         me = m + n + s
         me += me
@@ -179,8 +198,9 @@
 
         @test string(n) == "(3|4)⟨1|2⟩"
         @test string(-n) == "- (3|4)⟨1|2⟩"
-        @test string(2n) == "2.0(3|4)⟨1|2⟩"
-        @test string(-2n) == "- 2.0(3|4)⟨1|2⟩"
+        @test string(2n) == "2(3|4)⟨1|2⟩"
+        @test string(-2n) == "- 2(3|4)⟨1|2⟩"
+        @test string(-2.0n) == "- 2.0(3|4)⟨1|2⟩"
         @test strdisplay(n*n*n, limit=true) == "(3|4)⟨1|2⟩…(3|4)⟨1|2⟩"
 
         @test (m+s) + (m+s) == 2m + 2s

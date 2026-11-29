@@ -5,7 +5,7 @@ using LinearAlgebra
 using SparseArrays
 using Combinatorics
 using UnicodeFun
-using Formatting
+using Format
 using ProgressMeter
 
 include("key_tracker.jl")

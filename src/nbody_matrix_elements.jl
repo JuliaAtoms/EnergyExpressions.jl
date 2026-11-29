@@ -196,6 +196,12 @@ Base.zero(::Type{NBodyTerm}) = NBodyTerm(NBodyTermFactor[], 0)
 Base.zero(::NBodyTerm) = zero(NBodyTerm)
 Base.iszero(term::NBodyTerm) = iszero(term.coeff) || any(iszero.(term.factors))
 
+# An NBodyTerm equals a number if it is zero and the number is zero,
+# or if it has no factors and its coefficient equals the number.
+Base.:(==)(a::NBodyTerm, b::Number) =
+    iszero(b) ? iszero(a) : isempty(a.factors) && a.coeff == b
+Base.:(==)(a::Number, b::NBodyTerm) = b == a
+
 LinearAlgebra.adjoint(nbt::NBodyTerm) = NBodyMatrixElement(conj(nbt.coeff)*prod(adjoint.(nbt.factors)))
 
 Base.convert(::Type{NBodyTerm}, f::NBodyTermFactor) =

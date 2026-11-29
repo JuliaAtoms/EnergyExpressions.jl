@@ -1,3 +1,14 @@
+# Julia 1.12 added a positional `esc_rng::Bool` argument to the
+# internal function `Base.Cartesian._nloops`; previously the range
+# expression was always escaped, which corresponds to `esc_rng = true`.
+@static if hasmethod(Base.Cartesian._nloops, Tuple{Int,Symbol,Bool,Expr,Vararg{Expr}})
+    _nloops(N::Int, itersym::Symbol, rangeexpr::Expr, args::Expr...) =
+        Base.Cartesian._nloops(N, itersym, true, rangeexpr, args...)
+else
+    _nloops(N::Int, itersym::Symbol, rangeexpr::Expr, args::Expr...) =
+        Base.Cartesian._nloops(N, itersym, rangeexpr, args...)
+end
+
 """
     above_diagonal_loop(N, itersym, imax, args...)
 
@@ -37,7 +48,7 @@ j = (3, 2)
 macro above_diagonal_loop(N, itersym, imax, args...)
     lim = Expr(:call, :(:), Expr(:call, :(+), Expr(:curly, Symbol("$(itersym)_"), Expr(:call, :(+), :d, 1)), 1), imax)
     rng = Expr(:(->), :d, Expr(:block, Expr(:if, :(d == $N), :(1:$imax), lim)))
-    Base.Cartesian._nloops(N, itersym, rng, args...)
+    _nloops(N, itersym, rng, args...)
 end
 
 """
@@ -99,5 +110,5 @@ macro anti_diagonal_loop(N, itersym, imax, args...)
                         Expr(:curly, Symbol("$(itersym)_"), :($N - d + 1))))
     pre = :(e -> (Base.Cartesian.@nany $N-e $prebody) && continue)
 
-    Base.Cartesian._nloops(N, itersym, rng, pre, args...)
+    _nloops(N, itersym, rng, pre, args...)
 end

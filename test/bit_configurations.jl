@@ -294,9 +294,9 @@ Common core: 1:1
 N = 0
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 3 stored entries:
- 1     ⋅    ⋅
-  ⋅   1     ⋅
-  ⋅    ⋅   1
+ 1  ⋅  ⋅
+ ⋅  1  ⋅
+ ⋅  ⋅  1
 det(S) = 1
 canonical_orbitals = [1, 2, 3]
 0×0 SparseMatrixCSC{NBodyTerm, Int64} with 0 stored entries
@@ -315,9 +315,9 @@ end
 N = 1
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 3 stored entries:
- 1     ⋅    ⋅
-  ⋅   1     ⋅
-  ⋅    ⋅   1
+ 1  ⋅  ⋅
+ ⋅  1  ⋅
+ ⋅  ⋅  1
 det(S) = 1
 canonical_orbitals = [1, 2, 3]
 0×0 SparseMatrixCSC{NBodyTerm, Int64} with 0 stored entries
@@ -337,12 +337,12 @@ end
 N = 1
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 2 stored entries:
- 1     ⋅    ⋅
-  ⋅    ⋅    ⋅
-  ⋅   1     ⋅
+ 1  ⋅  ⋅
+ ⋅  ⋅  ⋅
+ ⋅  1  ⋅
 canonical_orbitals = [1, 3]
 1×1 SparseMatrixCSC{NBodyTerm, Int64} with 0 stored entries:
-  ⋅
+ ⋅
 1×1 SparseMatrixCSC{Bool, Int64} with 0 stored entries:
  ⋅
 We need to strike out 1..1 rows/columns from S2
@@ -366,13 +366,13 @@ end
 N = 1
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 1 stored entry:
- 1     ⋅    ⋅
-  ⋅    ⋅    ⋅
-  ⋅    ⋅    ⋅
+ 1  ⋅  ⋅
+ ⋅  ⋅  ⋅
+ ⋅  ⋅  ⋅
 canonical_orbitals = [1]
 2×2 SparseMatrixCSC{NBodyTerm, Int64} with 0 stored entries:
-  ⋅    ⋅
-  ⋅    ⋅
+ ⋅  ⋅
+ ⋅  ⋅
 2×2 SparseMatrixCSC{Bool, Int64} with 0 stored entries:
  ⋅  ⋅
  ⋅  ⋅
@@ -388,13 +388,13 @@ end
 N = 2
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 1 stored entry:
- 1     ⋅    ⋅
-  ⋅    ⋅    ⋅
-  ⋅    ⋅    ⋅
+ 1  ⋅  ⋅
+ ⋅  ⋅  ⋅
+ ⋅  ⋅  ⋅
 canonical_orbitals = [1]
 2×2 SparseMatrixCSC{NBodyTerm, Int64} with 0 stored entries:
-  ⋅    ⋅
-  ⋅    ⋅
+ ⋅  ⋅
+ ⋅  ⋅
 2×2 SparseMatrixCSC{Bool, Int64} with 0 stored entries:
  ⋅  ⋅
  ⋅  ⋅
@@ -422,9 +422,9 @@ end
 N = 2
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 3 stored entries:
- 1     ⋅    ⋅
-  ⋅   1     ⋅
-  ⋅    ⋅   1
+ 1  ⋅  ⋅
+ ⋅  1  ⋅
+ ⋅  ⋅  1
 det(S) = 1
 canonical_orbitals = [1, 2, 3]
 0×0 SparseMatrixCSC{NBodyTerm, Int64} with 0 stored entries
@@ -445,12 +445,12 @@ end
 N = 2
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 2 stored entries:
- 1     ⋅    ⋅
-  ⋅    ⋅    ⋅
-  ⋅   1     ⋅
+ 1  ⋅  ⋅
+ ⋅  ⋅  ⋅
+ ⋅  1  ⋅
 canonical_orbitals = [1, 3]
 1×1 SparseMatrixCSC{NBodyTerm, Int64} with 0 stored entries:
-  ⋅
+ ⋅
 1×1 SparseMatrixCSC{Bool, Int64} with 0 stored entries:
  ⋅
 We need to strike out 1..1 rows/columns from S2
@@ -479,13 +479,13 @@ end
 N = 1
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 2 stored entries:
- 1     ⋅      ⋅
-  ⋅   ⟨2|5⟩   ⋅
-  ⋅    ⋅      ⋅
+ 1  ⋅      ⋅
+ ⋅  ⟨2|5⟩  ⋅
+ ⋅  ⋅      ⋅
 canonical_orbitals = [1]
 2×2 SparseMatrixCSC{NBodyTerm, Int64} with 1 stored entry:
- ⟨2|5⟩   ⋅
-  ⋅      ⋅
+ ⟨2|5⟩  ⋅
+ ⋅      ⋅
 2×2 SparseMatrixCSC{Bool, Int64} with 1 stored entry:
  1  ⋅
  ⋅  ⋅
@@ -513,13 +513,13 @@ end
 N = 2
 Overlap matrix:
 3×3 SparseMatrixCSC{NBodyTerm, Int64} with 2 stored entries:
- 1     ⋅      ⋅
-  ⋅   ⟨2|5⟩   ⋅
-  ⋅    ⋅      ⋅
+ 1  ⋅      ⋅
+ ⋅  ⟨2|5⟩  ⋅
+ ⋅  ⋅      ⋅
 canonical_orbitals = [1]
 2×2 SparseMatrixCSC{NBodyTerm, Int64} with 1 stored entry:
- ⟨2|5⟩   ⋅
-  ⋅      ⋅
+ ⟨2|5⟩  ⋅
+ ⋅      ⋅
 2×2 SparseMatrixCSC{Bool, Int64} with 1 stored entry:
  1  ⋅
  ⋅  ⋅
@@ -601,7 +601,7 @@ end
         end
         @test val ==  [ome(1, h, 1) + ome(2, h, 2) + ome(3, h, 3) ome(3, h, 6)*s
                        ome(6, h, 3)*s' ome(1, h, 1) + ome(5, h, 5) + ome(6, h, 6)]
-        @test occursin("[ Info: Generating energy expression\n", err)
+        @test occursin("[ Info: Threaded 2×2 SparseMatrixCSC{NBodyMatrixElement} builder", err)
 
         @test Matrix(bcs, h, left=1, right=2) == reshape([ome(3, h, 6)*s],1,1)
         @test Matrix(bcs, h, left=1, right=1:2) == reshape([ome(1, h, 1) + ome(2, h, 2) + ome(3, h, 3),ome(3, h, 6)*s],1,2)
