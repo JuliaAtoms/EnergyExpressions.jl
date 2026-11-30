@@ -40,7 +40,8 @@
         @test numbodies(L) == 2
 
         @test string(L) == "𝐈₁ + 𝐈₂"
-        @test string(I₁ + 2I₂) == "𝐈₁ + 2.0𝐈₂"
+        @test string(I₁ + 2I₂) == "𝐈₁ + 2𝐈₂"
+        @test string(I₁ + 2.0I₂) == "𝐈₁ + 2.0𝐈₂"
         @test string(I₁ - im*I₂) == "𝐈₁ - im𝐈₂"
         @test string(zero(L)) == "0"
 

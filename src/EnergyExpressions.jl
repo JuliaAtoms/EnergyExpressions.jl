@@ -5,10 +5,11 @@ using LinearAlgebra
 using SparseArrays
 using Combinatorics
 using UnicodeFun
-using Formatting
+using Format
 using ProgressMeter
 
 include("key_tracker.jl")
+include("threading.jl")
 include("conjugate_orbitals.jl")
 include("slater_determinants.jl")
 include("show_coefficients.jl")

@@ -158,4 +158,47 @@
             show(stdout, "text/plain", mceqs)
         end
     end
+
+    @testset "Deterministic numbering of common integrals" begin
+        # The orbital equations are derived in parallel; the numbering
+        # of the common integrals should nevertheless be the same as
+        # when derived serially, and not depend on the scheduling.
+        gst = collect(1:4)
+        cfgs = vcat([gst],
+                    [vcat(gst[1:i-1],100+i,gst[i+1:end]) for i in eachindex(gst)],
+                    [vcat(gst[1:i-1],100+i,gst[i+1:j-1],200+j,gst[j+1:end])
+                     for i in eachindex(gst) for j in i+1:length(gst)])
+        bcs = BitConfigurations(cfgs, [ov(1, 101), ov(2, 102)])
+        H = FieldFreeOneBodyHamiltonian() + CoulombInteraction()
+        E = Matrix(bcs, H)
+        corbs = Conjugate.(orbitals(bcs))
+
+        serial = diff((E, corb) -> nothing, E, corbs)
+        @test !isempty(serial.integrals)
+
+        same_terms(a, b) = Dict(a.terms) == Dict(b.terms)
+
+        for trial in 1:5
+            eqs = diff(E, corbs)
+            @test eqs.integrals == serial.integrals
+            @test length(eqs.equations) == length(serial.equations)
+            @test all(getfield.(eqs.equations, :equation) .== getfield.(serial.equations, :equation))
+            @test all(map(same_terms, eqs.equations, serial.equations))
+        end
+    end
+
+    @testset "renumber_integrals" begin
+        g = CoulombInteraction()
+        t1 = EnergyExpressions.MCTerm(1, 1, 1, c(2, g, 4), 3, [1, 2])
+        t2 = EnergyExpressions.MCTerm(1, 2, 2, c(1, g, 3), 4, Int[])
+        eq = EnergyExpressions.OrbitalEquation(1, nothing,
+                                               Pair{Int,Vector{EnergyExpressions.MCTerm}}[
+                                                   0 => [t1], 2 => [t2]])
+        req = EnergyExpressions.renumber_integrals(eq, [5, 3])
+        @test req.orbital == 1
+        @test Dict(req.terms) == Dict(0 => [EnergyExpressions.MCTerm(1, 1, 1, c(2, g, 4), 3, [5, 3])],
+                                      3 => [t2])
+        # The original equation is not modified
+        @test t1.integrals == [1, 2]
+    end
 end

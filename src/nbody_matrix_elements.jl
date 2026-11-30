@@ -196,6 +196,12 @@ Base.zero(::Type{NBodyTerm}) = NBodyTerm(NBodyTermFactor[], 0)
 Base.zero(::NBodyTerm) = zero(NBodyTerm)
 Base.iszero(term::NBodyTerm) = iszero(term.coeff) || any(iszero.(term.factors))
 
+# An NBodyTerm equals a number if it is zero and the number is zero,
+# or if it has no factors and its coefficient equals the number.
+Base.:(==)(a::NBodyTerm, b::Number) =
+    iszero(b) ? iszero(a) : isempty(a.factors) && a.coeff == b
+Base.:(==)(a::Number, b::NBodyTerm) = b == a
+
 LinearAlgebra.adjoint(nbt::NBodyTerm) = NBodyMatrixElement(conj(nbt.coeff)*prod(adjoint.(nbt.factors)))
 
 Base.convert(::Type{NBodyTerm}, f::NBodyTermFactor) =
@@ -352,6 +358,9 @@ Base.:(*)(a::NBodyMatrixElement, b::Union{Number,NBodyTerm,NBodyTermFactor}) =
 
 Base.:(*)(a::Union{Number,NBodyTerm,NBodyTermFactor}, b::NBodyMatrixElement) =
     NBodyMatrixElement([a*t for t in b.terms])
+
+Base.:(*)(a::NBodyMatrixElement, b::NBodyMatrixElement) =
+    NBodyMatrixElement(vec(map(prod, Iterators.product(a.terms, b.terms))))
 
 Base.:(-)(f::NBodyMatrixElement) = (-1)*f
 
@@ -792,9 +801,13 @@ function Base.Matrix(as::CFGs, op::QuantumOperator, bs::CFGs,
                      verbosity=0) where {CFGs<:AbstractVector}
     m,n = length(as),length(bs)
 
-    I = [Int[] for i in 1:Threads.nthreads()]
-    J = [Int[] for i in 1:Threads.nthreads()]
-    V = [NBodyMatrixElement[] for i in 1:Threads.nthreads()]
+    # Each row i is handled by exactly one iteration, which stores its
+    # (I,J,V) triplet in slot i; this way no synchronization is needed
+    # between the threads, and the triplets are guaranteed to stay
+    # together.
+    Is = Vector{Vector{Int}}(undef, m)
+    Js = Vector{Vector{Int}}(undef, m)
+    Vs = Vector{Vector{NBodyMatrixElement}}(undef, m)
 
     p = if verbosity > 0
         @info "Generating energy expression"
@@ -802,10 +815,12 @@ function Base.Matrix(as::CFGs, op::QuantumOperator, bs::CFGs,
     end
 
     Threads.@threads for i in eachindex(as)
-        tid = Threads.threadid()
         a = as[i]
         aoverlaps = filter(o -> o.a ∈ a.orbitals || o.b ∈ a.orbitals,
                            overlaps)
+        I = Int[]
+        J = Int[]
+        V = NBodyMatrixElement[]
         for (j,b) in enumerate(bs)
             aboverlaps = filter(o -> o.a ∈ b.orbitals || o.b ∈ b.orbitals,
                                 aoverlaps)
@@ -816,15 +831,18 @@ function Base.Matrix(as::CFGs, op::QuantumOperator, bs::CFGs,
 
             iszero(me) && continue
 
-            push!(I[tid], i)
-            push!(J[tid], j)
-            push!(V[tid], me)
+            push!(I, i)
+            push!(J, j)
+            push!(V, me)
         end
+        Is[i] = I
+        Js[i] = J
+        Vs[i] = V
     end
 
-    sparse(reduce(vcat, I),
-           reduce(vcat, J),
-           reduce(vcat, V), m, n)
+    sparse(reduce(vcat, Is, init=Int[]),
+           reduce(vcat, Js, init=Int[]),
+           reduce(vcat, Vs, init=NBodyMatrixElement[]), m, n)
 end
 
 """
@@ -839,35 +857,10 @@ Base.Matrix(op::QuantumOperator, cfgs::CFGs,
                 Matrix(cfgs, op, cfgs, overlaps; kwargs...)
 
 function transform(fun::Function, E::EnergyExpression; verbosity=0, kwargs...)
-    m,n = size(E)
-
-    I = Int[]
-    J = Int[]
-    V = NBodyMatrixElement[]
-    rows = rowvals(E)
-    vals = nonzeros(E)
-
-    p = if verbosity > 0
-        @info "Transforming energy expression"
-        Progress(nnz(E))
+    verbosity > 0 && @info "Transforming energy expression"
+    threaded_sparse_map(NBodyMatrixElement, E; verbosity=verbosity) do v, _
+        transform(fun, v)
     end
-
-    for j = 1:n
-        for ind in nzrange(E, j)
-            i = rows[ind]
-            me = transform(fun, vals[ind])
-
-            !isnothing(p) && ProgressMeter.next!(p)
-
-            iszero(me) && continue
-
-            push!(I, i)
-            push!(J, j)
-            push!(V, me)
-        end
-    end
-
-    sparse(I, J, V, m, n)
 end
 
 export OrbitalOverlap, numbodies, overlap_matrix, transform, EnergyExpression, isdependent

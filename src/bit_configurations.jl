@@ -324,6 +324,14 @@ function orbital_overlap_matrix(sd::BitConfigurations, i, j)
     sd.orbitals.overlaps[orbital_numbers(a), orbital_numbers(b)]
 end
 
+num_excitations(sd::BitConfigurations, i, j) = num_excitations(sd[i], sd[j])
+holes_mask(sd::BitConfigurations, i, j) = holes_mask(sd[i], sd[j])
+holes(sd::BitConfigurations, i, j) = holes(sd[i], sd[j])
+particles_mask(sd::BitConfigurations, i, j) = particles_mask(sd[i], sd[j])
+particles(sd::BitConfigurations, i, j) = particles(sd[i], sd[j])
+holes_particles_mask(sd::BitConfigurations, i, j) = holes_particles_mask(sd[i], sd[j])
+holes_particles(sd::BitConfigurations, i, j) = holes_particles(sd[i], sd[j])
+
 """
     non_zero_cofactors(sd, N, i, j)
 
@@ -506,34 +514,9 @@ end
 function Base.Matrix(bcs::BitConfigurations, rows, op::QuantumOperator, cols; verbosity=0, kwargs...)
     m,n = length(rows), length(cols)
 
-    I = [Int[] for i in 1:Threads.nthreads()]
-    J = [Int[] for i in 1:Threads.nthreads()]
-    V = [NBodyMatrixElement[] for i in 1:Threads.nthreads()]
-
-    p = if verbosity > 0
-        @info "Generating energy expression"
-        Progress(m*n)
+    threaded_sparse_builder(NBodyMatrixElement, m, n; verbosity=verbosity) do i,j,_
+        NBodyMatrixElement(bcs, op, rows[i], cols[j])
     end
-
-    Threads.@threads for i in eachindex(rows)
-        r = rows[i]
-        tid = Threads.threadid()
-        for (j,c) in enumerate(cols)
-            me = NBodyMatrixElement(bcs, op, r, c)
-
-            !isnothing(p) && ProgressMeter.next!(p)
-
-            iszero(me) && continue
-
-            push!(I[tid], i)
-            push!(J[tid], j)
-            push!(V[tid], me)
-        end
-    end
-
-    sparse(reduce(vcat, I),
-           reduce(vcat, J),
-           reduce(vcat, V), m, n)
 end
 
 function Base.Matrix(bcs::BitConfigurations, op::QuantumOperator; left=Colon(), right=Colon(), kwargs...)
